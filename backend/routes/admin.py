@@ -1,12 +1,12 @@
 import json
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import User, EmergencyContact, SOSRecord, Recording, Volunteer
 from backend.schemas.auth import UserLogin, Token
-from backend.schemas.admin import AdminDashboardStats, AdminUserListItem
+from backend.schemas.admin import AdminActivityItem, AdminDashboardStats, AdminUserListItem
 from backend.schemas.sos import SOSRecordResponse
 from backend.schemas.recording import RecordingResponse
 from backend.schemas.volunteer import VolunteerResponse, VolunteerApproval
@@ -81,6 +81,84 @@ def get_dashboard_stats(
         "demo_mode": settings.DEMO_MODE,
         "app_session_id": settings.APP_SESSION_ID
     }
+
+
+@router.get("/activity", response_model=List[AdminActivityItem])
+def get_recent_activity(
+    limit: int = Query(100, ge=1, le=200),
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Return recent saved SOS, account, volunteer, and recording events."""
+    events = []
+
+    sos_query = db.query(SOSRecord)
+    if settings.DEMO_MODE:
+        sos_query = sos_query.filter(
+            (SOSRecord.session_id == settings.APP_SESSION_ID) |
+            (SOSRecord.session_id == "seed_demo")
+        )
+    for record in sos_query.order_by(SOSRecord.created_at.desc()).limit(limit).all():
+        name = record.user.full_name if record.user else "Guest user"
+        events.append({
+            "type": "sos",
+            "title": "Emergency alert triggered",
+            "description": f"{name} · {record.emergency_type or 'General SOS'}",
+            "status": record.status,
+            "created_at": record.created_at
+        })
+
+    for user in (
+        db.query(User)
+        .filter(User.role == "user")
+        .order_by(User.created_at.desc())
+        .limit(limit)
+        .all()
+    ):
+        events.append({
+            "type": "user_registration",
+            "title": "Account registered",
+            "description": f"{user.full_name} · {user.email}",
+            "status": None,
+            "created_at": user.created_at
+        })
+
+    for volunteer in (
+        db.query(Volunteer)
+        .order_by(Volunteer.created_at.desc())
+        .limit(limit)
+        .all()
+    ):
+        events.append({
+            "type": "volunteer_application",
+            "title": "Volunteer application submitted",
+            "description": f"{volunteer.name} · {volunteer.area}",
+            "status": "Approved" if volunteer.is_approved else "Pending",
+            "created_at": volunteer.created_at
+        })
+
+    for recording in (
+        db.query(Recording)
+        .order_by(Recording.created_at.desc())
+        .limit(limit)
+        .all()
+    ):
+        events.append({
+            "type": "recording",
+            "title": "Audio evidence uploaded",
+            "description": recording.file_name or f"Recording #{recording.id}",
+            "status": None,
+            "created_at": recording.created_at
+        })
+
+    def timestamp(event):
+        created_at = event["created_at"]
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        return created_at.timestamp()
+
+    return sorted(events, key=timestamp, reverse=True)[:limit]
+
 
 @router.get("/users", response_model=List[AdminUserListItem])
 def list_users(

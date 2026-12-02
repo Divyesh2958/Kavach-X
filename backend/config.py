@@ -25,6 +25,16 @@ class Settings(BaseSettings):
     # Mapping
     GOOGLE_MAPS_API_KEY: Optional[str] = None
 
+    # Official data.gov.in / NCRB integration. Disabled until credentials,
+    # resource ID, and verified source-field mappings are provided.
+    DATA_GOV_API_KEY: Optional[str] = None
+    NCRB_RESOURCE_ID: Optional[str] = None
+    NCRB_API_BASE_URL: str = "https://api.data.gov.in/resource"
+    NCRB_API_ENABLED: bool = False
+    NCRB_DATA_YEAR: Optional[int] = None
+    NCRB_DATASET_TITLE: Optional[str] = None
+    NCRB_FIELD_MAPPING: Optional[str] = None
+
     # Demo Mode & Session Isolation
     DEMO_MODE: bool = True
     APP_SESSION_ID: str = "kavach-local-demo-session"

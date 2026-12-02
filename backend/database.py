@@ -59,6 +59,14 @@ def get_db():
         db.close()
 
 def init_db():
-    from backend.models import User, EmergencyContact, ContactVerification, SOSRecord, Recording, Volunteer
+    from backend.models import (
+        User,
+        EmergencyContact,
+        ContactVerification,
+        SOSRecord,
+        Recording,
+        Volunteer,
+        SupportMessage,
+    )
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables initialized successfully.")

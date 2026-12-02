@@ -166,20 +166,15 @@ class LocationService:
                 "longitude": dest_lng
             },
             "google_maps_configured": bool(google_maps_key),
-            "safety_disclaimer": "Safety-oriented route suggestions are based on proximity to active police stations, emergency booths, and major well-traveled thoroughfares. No route is guaranteed to be completely safe at all times. Always stay vigilant and keep trusted contacts informed.",
+            "safety_disclaimer": "These are illustrative route estimates, not verified road directions or safety assessments. Crime statistics are informational only and are not used to rank or score routes. Confirm directions with a navigation provider and use your judgment.",
+            "route_safety_assessment_available": False,
             "routes": [
                 {
-                    "route_type": "PRIMARY_SAFE_ROUTE",
-                    "title": "Primary Safe Arterial Corridor",
-                    "description": "Recommended: Follows well-lit major arterial avenues with regular police patrol coverage and active commercial lighting.",
+                    "route_type": "ROUTE_ESTIMATE",
+                    "title": "Route estimate 1",
+                    "description": "Illustrative route preview. Road geometry, lighting, patrol coverage, and route safety have not been verified.",
                     "distance_km": primary_dist,
                     "estimated_time_minutes": primary_time_mins,
-                    "safety_score": 94,
-                    "safety_features": [
-                        "Proximity to 3 verified police stations",
-                        "High street lighting coverage",
-                        "Continuous CCTV surveillance corridor"
-                    ],
                     "waypoints": [
                         {"name": "Origin Starting Point", "lat": origin_lat, "lng": origin_lng},
                         {"name": "Police Control Road Junction", "lat": round(origin_lat + 0.012, 5), "lng": round(origin_lng + 0.008, 5)},
@@ -188,17 +183,11 @@ class LocationService:
                     ]
                 },
                 {
-                    "route_type": "ALTERNATE_ROUTE",
-                    "title": "Direct Ring Transit Route",
-                    "description": "Slightly shorter transit route along the outer ring road. Recommended during daytime or in groups.",
+                    "route_type": "ROUTE_ESTIMATE",
+                    "title": "Route estimate 2",
+                    "description": "Alternative illustrative preview. This is not a verified road route or a safety recommendation.",
                     "distance_km": alt_dist,
                     "estimated_time_minutes": alt_time_mins,
-                    "safety_score": 78,
-                    "safety_features": [
-                        "Direct multi-lane highway connection",
-                        "Moderate night lighting",
-                        "1 police assistance booth along route"
-                    ],
                     "waypoints": [
                         {"name": "Origin Starting Point", "lat": origin_lat, "lng": origin_lng},
                         {"name": "Outer Ring Connector", "lat": round(origin_lat + 0.018, 5), "lng": round(origin_lng + 0.010, 5)},

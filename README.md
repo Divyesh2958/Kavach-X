@@ -6,7 +6,7 @@
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3.svg)](https://getbootstrap.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**KAVACH-X V2** is a personal safety and emergency response web application engineered to protect citizens in vulnerable situations. The platform enables users to rapidly trigger emergency alerts, broadcast live GPS coordinates via SMS, notify verified emergency contacts, deploy acoustic sirens, capture ambient audio evidence, and navigate along safety-oriented corridors.
+**KAVACH-X V2** is a personal safety and emergency response web application engineered to protect citizens in vulnerable situations. The platform enables users to rapidly trigger emergency alerts, broadcast live GPS coordinates via SMS, notify verified emergency contacts, deploy acoustic sirens, capture ambient audio evidence, and view illustrative route estimates with nearby emergency resources.
 
 ---
 
@@ -32,16 +32,22 @@
   - It captures microphone input only, not computer playback or fake-call audio. Check the browser-selected microphone and Windows input level if the meter stays flat.
   - Recordings are converted to MP3 by the backend with FFmpeg, then can be previewed, downloaded, or saved to the vault by authenticated users. If conversion is unavailable, the original recording remains available with its correct extension.
 - **Safe Route Advisory & Corridor Mapping**:
-  - Calculates safety-oriented routes based on active police station checkpoints, high illumination, and CCTV corridors.
+  - Shows clearly labeled illustrative route estimates and nearby police-station information; it does not claim a verified road route or route-safety assessment.
+  - Official NCRB area-level statistics are displayed separately and are never used to rank or score routes.
   - Interactive Leaflet / OpenStreetMap visualization with waypoint markers and direct Google Maps navigation links.
 - **Nearby Police Stations & Community Volunteers**:
   - Uses browser-provided current coordinates to find nearby verified police units and volunteers; location permission is required and the app does not substitute a fixed location.
   - Provides direct emergency dial options (`tel:112`).
   - Community volunteer mutual-aid directory with admin vetting and approvals.
+- **Safety & Support**:
+  - Public accordion guidance is available without an account and links directly to the relevant official resources.
+  - Authenticated users can submit a support message and later view the administrator's saved response in their dashboard.
+  - KAVACH-X is not an emergency service or government complaint authority; support messages are not forwarded to police or government agencies.
 - **Dedicated Administrator Command HQ**:
   - Isolated admin login via stealth footer link ("Sign in as Admin").
   - Role-based access control (RBAC).
-  - Live incident monitoring with GPS maps and resolution status toggle.
+  - Review registered users and recent SOS, registration, volunteer, and recording activity.
+  - Live incident monitoring with GPS maps and resolution status controls.
   - Volunteer application approval/rejection.
   - Authorized audio evidence playback repository.
   - Local demo session isolation (`APP_SESSION_ID`) and one-click demo data seeder.
@@ -67,6 +73,8 @@ KAVACH-X Architecture
 │  - Twilio SMS Service (Carrier Gateway & Simulator)    │
 │  - Location Service (OSM Overpass & Haversine Distance)│
 │  - Notification Service (Verified Contacts Dispatcher) │
+│  - NCRB Service (official data.gov.in API; optional)    │
+│  - Support Message API (authenticated user/admin)       │
 └─────────────┬────────────────────────────┬─────────────┘
               │ SQLAlchemy ORM             │ Local Disk
 ┌─────────────▼─────────────┐   ┌──────────▼─────────────┐
@@ -77,6 +85,12 @@ KAVACH-X Architecture
 │  - sos_records            │
 │  - recordings             │
 │  - volunteers             │
+│  - crime_data_sources     │
+│  - crime_geographic_areas │
+│  - crime_categories       │
+│  - crime_statistics       │
+│  - crime_import_batches   │
+│  - support_messages       │
 └───────────────────────────┘
 ```
 
@@ -97,8 +111,8 @@ Kavach-X/
 │   ├── css/
 │   │   ├── styles.css          # Core Design System & Radar Wave
 │   │   ├── auth.css            # Authentication Cards
-│   │   ├── dashboard.css       # Widgets, SOS Dock, Fake Call UI
-│   │   └── admin.css           # Admin Analytics & Incident Tables
+│   │   ├── dashboard.css       # Widgets, SOS Dock, support sections
+│   │   └── admin.css           # Admin analytics, incident and support tables
 │   │
 │   ├── js/
 │   │   ├── app.js              # Central API Client & Toast Alerts
@@ -108,8 +122,9 @@ Kavach-X/
 │   │   ├── buzzer.js           # Web Audio Siren Alarm
 │   │   ├── recording.js        # MediaRecorder Audio Evidence
 │   │   ├── fakecall.js         # Decoy Incoming Call Simulator
-│   │   ├── routes.js           # Safe Route Advisory & Leaflet Map
+│   │   ├── routes.js           # Illustrative route estimates & official NCRB context panel
 │   │   ├── nearby.js           # Nearby Police & Volunteer Directory
+│   │   ├── support.js          # Public guidance, submissions and user message history
 │   │   └── admin.js            # Admin Metrics, Audits & Vetting
 │   │
 │   └── assets/                 # Static Icons & Audio Assets
@@ -127,14 +142,18 @@ Kavach-X/
 │   │   ├── contact.py
 │   │   ├── sos.py
 │   │   ├── recording.py
-│   │   └── volunteer.py
+│   │   ├── volunteer.py
+│   │   ├── crime.py            # Official dataset source, area and statistic models
+│   │   └── support_message.py  # User submissions and admin responses
 │   │
 │   ├── schemas/                # Pydantic Request & Response Schemas
 │   │   ├── auth.py
 │   │   ├── contact.py
 │   │   ├── sos.py
 │   │   ├── recording.py
-│   │   └── volunteer.py
+│   │   ├── volunteer.py
+│   │   ├── crime.py            # NCRB integration response schemas
+│   │   └── support.py          # User and admin support-message API schemas
 │   │
 │   ├── routes/                 # REST API Endpoints
 │   │   ├── auth.py
@@ -144,21 +163,27 @@ Kavach-X/
 │   │   ├── admin.py
 │   │   ├── location.py
 │   │   ├── volunteers.py
-│   │   └── recordings.py
+│   │   ├── recordings.py
+│   │   ├── crime.py            # Versioned NCRB API and admin sync endpoints
+│   │   └── support.py          # Authenticated support-message endpoints
 │   │
 │   ├── services/               # Core Business Logic
 │   │   ├── sms_service.py      # Twilio Gateway & Local Simulator
 │   │   ├── auth_service.py     # BCrypt Hashing, JWT & OTP Engine
 │   │   ├── location_service.py # Haversine Distance & Safety Corridors
-│   │   └── notification_service.py # Verified Contact Dispatcher
+│   │   ├── notification_service.py # Verified Contact Dispatcher
+│   │   └── ncrb_service.py     # data.gov.in client, mapping and import validation
 │   │
 │   ├── tests/
-│   │   └── test_full_suite.py  # Automated Test Suite (10 Comprehensive Suites)
+│   │   ├── test_full_suite.py  # Automated application test suite
+│   │   ├── test_ncrb_integration.py # Mocked API and in-memory database tests
+│   │   └── test_support_messages.py # Support ownership and response tests
 │   │
 │   └── requirements.txt        # Python Dependencies
 │
 ├── database/
-│   └── schema.sql              # Raw PostgreSQL Schema DDL
+│   ├── schema.sql              # Raw PostgreSQL Schema DDL
+│   └── optional_enable_postgis.sql # Optional; not needed by current integration
 │
 ├── uploads/
 │   └── recordings/             # Ambient Audio Evidence Storage
@@ -166,7 +191,9 @@ Kavach-X/
 ├── alembic/                    # Database Migrations
 │   ├── env.py
 │   └── versions/
-│       └── 001_initial_schema.py
+│       ├── 001_initial_schema.py
+│       ├── 002_ncrb_crime_data.py
+│       └── 003_support_messages.py
 │
 ├── .env                        # Local Environment Config
 ├── .env.example                # Sample Configuration Template
@@ -221,6 +248,13 @@ TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
 TWILIO_PHONE_NUMBER=
 GOOGLE_MAPS_API_KEY=
+DATA_GOV_API_KEY=
+NCRB_RESOURCE_ID=
+NCRB_API_BASE_URL=https://api.data.gov.in/resource
+NCRB_API_ENABLED=false
+NCRB_DATA_YEAR=
+NCRB_DATASET_TITLE=
+NCRB_FIELD_MAPPING=
 DEMO_MODE=true
 APP_SESSION_ID=kavach-local-demo-session
 ADMIN_EMAIL=admin@kavach.org
@@ -238,13 +272,13 @@ ADMIN_PHONE=+919876543210
    ```sql
    CREATE DATABASE kavach_x;
    ```
-2. Apply the SQL schema directly:
-   ```powershell
-   psql -U postgres -d kavach_x -f database/schema.sql
-   ```
-   Or run database migrations using Alembic:
+2. Apply the database schema using Alembic (recommended):
    ```powershell
    alembic upgrade head
+   ```
+   Or initialize/reset the PostgreSQL schema from SQL:
+   ```powershell
+   psql -U postgres -d kavach_x -f database/schema.sql
    ```
 
 ### Option B: Automatic Local Fallback (For College Project Evaluation)
@@ -310,7 +344,63 @@ To enable carrier SMS delivery:
 
 ### Google Maps Platform & OpenStreetMap
 - Google Maps Platform API key is optional. Set `GOOGLE_MAPS_API_KEY` in `.env` if desired.
-- When absent, the application automatically uses **Leaflet & OpenStreetMap**, rendering high-resolution interactive safety corridor maps at zero cost.
+- When absent, the application automatically uses **Leaflet & OpenStreetMap** to display the illustrative route estimates and nearby emergency resources.
+
+### Official NCRB / data.gov.in crime statistics
+
+The integration is implemented but intentionally inactive until the actual NCRB dataset resource ID and its field schema are known. In `.env.example`, the API key, resource ID, and field mapping are blank, and `NCRB_API_ENABLED=false`. The status, coverage, area, source, and statistics read endpoints do not make a live upstream request. Admin synchronization is refused until the required configuration is complete.
+
+1. Sign in or create an account on [data.gov.in](https://data.gov.in/) and obtain an API key through its API access settings.
+2. Locate the specific Crime in India resource published by NCRB. Verify the publisher, dataset title/year, Resource ID, API availability/usage terms, and actual field names in the resource metadata or response. Do not guess the Resource ID or use an unrelated crime dataset.
+3. Keep the key only in the backend `.env` file. Set `DATA_GOV_API_KEY`, `NCRB_RESOURCE_ID`, `NCRB_DATASET_TITLE`, and, if the records do not contain a year field, the verified integer `NCRB_DATA_YEAR`.
+4. Set `NCRB_FIELD_MAPPING` to a JSON object mapping logical names used by this integration to exact column names in the selected resource. Required: `area_name`, and either `reporting_year` or a verified fixed `NCRB_DATA_YEAR`. Optional logical names are `area_type`, `state`, `area_code`, `parent_area_code`, `crime_category`, `category_code`, `legal_framework`, `category_description`, `registered_cases`, `official_crime_rate`, `population_denominator`, and `geographic_level`. `record_key_fields` can list additional source columns needed to distinguish records at the actual dataset grain. Use only field names verified from the resource, and do not leave the illustrative placeholders as configured values:
+   ```json
+   {
+     "area_name": "EXACT_AREA_COLUMN_FROM_RESOURCE",
+     "reporting_year": "EXACT_YEAR_COLUMN_FROM_RESOURCE",
+     "registered_cases": "EXACT_CASE_COUNT_COLUMN_FROM_RESOURCE",
+     "record_key_fields": ["EXACT_ADDITIONAL_DIMENSION_COLUMN"]
+   }
+   ```
+   Put this JSON on one line as the value of `NCRB_FIELD_MAPPING` in `.env`.
+5. Before enabling sync, review the resource's row granularity and map dimensions such as category, geography, or other dimensions where present. Set `NCRB_API_ENABLED=true`, restart the backend, and check `GET /api/v1/crime/status`. Start a sync from the authenticated admin page's **Sync NCRB Data** button or `POST /api/v1/admin/crime/sync`. Admins can inspect import counts and rejected-record details at `GET /api/v1/admin/crime/imports`.
+6. Apply database changes with `alembic upgrade head` before deploying. `database/schema.sql` also contains the tables for a fresh/reset raw SQL setup. The backend creates missing ORM tables on startup for local development; Alembic is the recommended migration path for an existing database.
+
+Read-only endpoints:
+
+- `GET /api/v1/crime/statistics` (filters: `area_id`, `year`, `category_id`, `limit`, `offset`)
+- `GET /api/v1/crime/areas` (filters: `area_type`, `state`, `limit`, `offset`)
+- `GET /api/v1/crime/sources`
+- `GET /api/v1/crime/coverage`
+- `GET /api/v1/crime/status`
+
+The API key is sent only by the backend and is never returned by these endpoints or placed in frontend code. Requests are restricted to the official `api.data.gov.in` host, use bounded pagination and request timeouts, and report upstream failures explicitly. Imported source records and the field mappings are retained for traceability. Invalid records are counted and their reasons are recorded in the import history. Repeated imports upsert by a stable key built from configured record dimensions. Missing case counts, rates, and population denominators remain `NULL`; KAVACH-X does not calculate official rates or compare classifications across legal frameworks.
+
+The map panel displays only records actually imported for the selected official area and year, alongside source and retrieval details. It explains when coverage is unavailable. Area-level counts are not road-level safety information and never affect route estimates or rankings. Current route previews remain illustrative and do not claim verified road geometry or a safety assessment.
+
+If a synchronization fails, previously stored records remain available and the last import status is exposed. Actual geographic and temporal coverage cannot be stated until the NCRB resource is selected and successfully synchronized. To activate the integration, provide the real Resource ID, API key, verified dataset title/year, resource schema/field names, and mappings (including any additional row dimensions needed to distinguish records).
+
+`database/optional_enable_postgis.sql` is an optional manual PostgreSQL extension script for a future feature that stores official boundary geometries; current NCRB tables do not require PostGIS.
+
+### Safety & Support messages
+
+The public homepage contains five expandable safety-guidance answers and links to the official cybercrime and SHe-Box portals. The guidance is readable without signing in and is not a formal complaint, legal advice, or a government service.
+
+Authenticated users can submit a message from the public support section. Messages are associated with the authenticated user ID, limited to 10–5,000 non-whitespace characters, and protected by a five-submissions-per-five-minutes per-client-IP rate limit. Users can read only their own submissions and saved responses in the dashboard. The admin portal uses the existing `get_current_admin` authorization dependency to list, filter, review, and respond; a user's response is written once and stored with the responding admin ID and timestamps. User-entered content is rendered as text, not HTML.
+
+Endpoints (all require a bearer token; admin routes require the admin role):
+
+- `POST /api/v1/support/messages` — create a Pending submission; the server generates its unique reference.
+- `GET /api/v1/support/messages` — paginated submissions belonging only to the current user.
+- `GET /api/v1/support/messages/{message_id}` — one owned submission; non-owned or missing IDs return 404.
+- `GET /api/v1/admin/support/messages` — admin list with `status`, `limit`, and `offset` filters.
+- `GET /api/v1/admin/support/messages/{message_id}` — admin detail.
+- `PATCH /api/v1/admin/support/messages/{message_id}/status` — mark a Pending submission Under Review.
+- `POST /api/v1/admin/support/messages/{message_id}/respond` — save the admin response and mark the submission Answered.
+
+Apply the non-destructive migration with `alembic upgrade head`. Revision `003_support_messages` creates the `support_messages` table, references existing user rows, and adds status, ownership, response, and reference-number constraints/indexes without dropping or rewriting existing tables. The backend's local `create_all` initialization also creates the new table during development.
+
+The form advises users not to include passwords, banking details, or unnecessary sensitive information. Messages are visible to the submitting user and authorized administrators; KAVACH-X does not promise absolute confidentiality or a guaranteed resolution, and does not forward these messages to police or government agencies. For immediate danger, contact local emergency services.
 
 ---
 
@@ -319,6 +409,11 @@ To enable carrier SMS delivery:
 Run the full end-to-end test suite:
 ```powershell
 python -m unittest backend.tests.test_full_suite -v
+```
+
+Run the focused support and NCRB integration tests:
+```powershell
+python -m unittest backend.tests.test_support_messages backend.tests.test_ncrb_integration -v
 ```
 
 All 10 test suites validate:

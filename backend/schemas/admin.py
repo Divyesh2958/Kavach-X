@@ -12,6 +12,15 @@ class AdminDashboardStats(BaseModel):
     demo_mode: bool
     app_session_id: str
 
+
+class AdminActivityItem(BaseModel):
+    type: str
+    title: str
+    description: str
+    status: Optional[str] = None
+    created_at: datetime
+
+
 class AdminUserListItem(BaseModel):
     id: int
     full_name: str

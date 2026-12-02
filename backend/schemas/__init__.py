@@ -31,8 +31,30 @@ from backend.schemas.volunteer import (
     VolunteerApproval
 )
 from backend.schemas.admin import (
+    AdminActivityItem,
     AdminDashboardStats,
     AdminUserListItem
+)
+from backend.schemas.crime import (
+    CrimeAreaResponse,
+    CrimeCoverageResponse,
+    CrimeImportBatchResponse,
+    CrimeSourceResponse,
+    CrimeStatisticResponse,
+    CrimeStatisticsPage,
+    CrimeStatusResponse,
+    CrimeSyncResponse,
+)
+from backend.schemas.support import (
+    AdminSupportMessageItem,
+    AdminSupportMessagesPage,
+    SupportMessageCreate,
+    SupportMessageCreated,
+    SupportMessageItem,
+    SupportMessagesPage,
+    SupportResponseCreate,
+    SupportResponseSaved,
+    SupportReviewUpdate,
 )
 
 __all__ = [
@@ -58,6 +80,24 @@ __all__ = [
     "VolunteerRegister",
     "VolunteerResponse",
     "VolunteerApproval",
+    "AdminActivityItem",
     "AdminDashboardStats",
-    "AdminUserListItem"
+    "AdminUserListItem",
+    "CrimeAreaResponse",
+    "CrimeSourceResponse",
+    "CrimeStatisticResponse",
+    "CrimeStatisticsPage",
+    "CrimeCoverageResponse",
+    "CrimeStatusResponse",
+    "CrimeSyncResponse",
+    "CrimeImportBatchResponse",
+    "SupportMessageCreate",
+    "SupportResponseCreate",
+    "SupportReviewUpdate",
+    "SupportMessageCreated",
+    "SupportMessageItem",
+    "SupportMessagesPage",
+    "AdminSupportMessageItem",
+    "AdminSupportMessagesPage",
+    "SupportResponseSaved",
 ]

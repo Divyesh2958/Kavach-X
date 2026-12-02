@@ -6,6 +6,8 @@ from backend.routes.recordings import router as recordings_router
 from backend.routes.location import router as location_router
 from backend.routes.volunteers import router as volunteers_router
 from backend.routes.admin import router as admin_router
+from backend.routes.crime import router as crime_router
+from backend.routes.support import router as support_router
 
 __all__ = [
     "auth_router",
@@ -16,4 +18,6 @@ __all__ = [
     "location_router",
     "volunteers_router",
     "admin_router",
+    "crime_router",
+    "support_router",
 ]

@@ -284,6 +284,13 @@ class TestKavachFullSuite(unittest.TestCase):
         self.assertEqual(res_sos.status_code, 200)
         self.assertIsInstance(res_sos.json(), list)
 
+        res_activity = self.client.get("/api/admin/activity?limit=5", headers=admin_headers)
+        self.assertEqual(res_activity.status_code, 200)
+        activities = res_activity.json()
+        self.assertLessEqual(len(activities), 5)
+        if activities:
+            self.assertTrue({"type", "title", "description", "created_at"}.issubset(activities[0]))
+
         # Check Admin Volunteers & Approve
         res_vols = self.client.get("/api/admin/volunteers", headers=admin_headers)
         self.assertEqual(res_vols.status_code, 200)

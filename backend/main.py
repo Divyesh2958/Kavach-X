@@ -19,6 +19,8 @@ from backend.routes import (
     location_router,
     volunteers_router,
     admin_router,
+    crime_router,
+    support_router,
 )
 
 # Setup logging
@@ -79,6 +81,8 @@ app.include_router(recordings_router, prefix="/api")
 app.include_router(location_router, prefix="/api")
 app.include_router(volunteers_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(crime_router, prefix="/api/v1")
+app.include_router(support_router, prefix="/api/v1")
 
 @app.get("/api/health")
 def health_check():
